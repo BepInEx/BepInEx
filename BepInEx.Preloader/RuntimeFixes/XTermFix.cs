@@ -36,24 +36,35 @@ namespace BepInEx.Preloader.RuntimeFixes
 			// Never do this on Apple Silicon: the process really is ARM, and AppleSiliconDetourFix has
 			// already installed a platform that can write to MAP_JIT pages. Forcing x86 here would encode
 			// x86 branches into arm64 method bodies and reinstate the mprotect that fails with EACCES.
+			var previousNative = DetourHelper.Native;
+
 			if (!AppleSiliconDetourFix.Applies)
 				DetourHelper.Native = new DetourNativeX86Platform();
-			
-			var harmony = new HarmonyLib.Harmony("com.bepinex.xtermfix");
 
-			harmony.Patch(AccessTools.Method("System.TermInfoReader:ReadHeader"),
-				prefix: new HarmonyMethod(typeof(XTermFix), nameof(ReadHeaderPrefix)));
+			try
+			{
+				var harmony = new HarmonyLib.Harmony("com.bepinex.xtermfix");
 
-			harmony.Patch(AccessTools.Method("System.TermInfoReader:Get", new []{ AccessTools.TypeByName("System.TermInfoNumbers") }),
-				transpiler: new HarmonyMethod(typeof(XTermFix), nameof(GetTermInfoNumbersTranspiler)));
+				harmony.Patch(AccessTools.Method("System.TermInfoReader:ReadHeader"),
+					prefix: new HarmonyMethod(typeof(XTermFix), nameof(ReadHeaderPrefix)));
 
-			harmony.Patch(AccessTools.Method("System.TermInfoReader:Get", new []{ AccessTools.TypeByName("System.TermInfoStrings") }),
-				transpiler: new HarmonyMethod(typeof(XTermFix), nameof(GetTermInfoStringsTranspiler)));
+				harmony.Patch(AccessTools.Method("System.TermInfoReader:Get", new []{ AccessTools.TypeByName("System.TermInfoNumbers") }),
+					transpiler: new HarmonyMethod(typeof(XTermFix), nameof(GetTermInfoNumbersTranspiler)));
 
-			harmony.Patch(AccessTools.Method("System.TermInfoReader:GetStringBytes", new []{ AccessTools.TypeByName("System.TermInfoStrings") }),
-				transpiler: new HarmonyMethod(typeof(XTermFix), nameof(GetTermInfoStringsTranspiler)));
+				harmony.Patch(AccessTools.Method("System.TermInfoReader:Get", new []{ AccessTools.TypeByName("System.TermInfoStrings") }),
+					transpiler: new HarmonyMethod(typeof(XTermFix), nameof(GetTermInfoStringsTranspiler)));
 
-			DetourHelper.Native = null;
+				harmony.Patch(AccessTools.Method("System.TermInfoReader:GetStringBytes", new []{ AccessTools.TypeByName("System.TermInfoStrings") }),
+					transpiler: new HarmonyMethod(typeof(XTermFix), nameof(GetTermInfoStringsTranspiler)));
+			}
+			finally
+			{
+				// Do not reset to null: newer MonoMod marks its native platform initialized
+				// even when the getter falls back to the default platform, so assigning null
+				// makes every following detour fail with NullReferenceException.
+				if (previousNative != null)
+					DetourHelper.Native = previousNative;
+			}
 		}
 
 		public static int intOffset;

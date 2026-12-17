@@ -16,6 +16,7 @@ namespace BepInEx.Preloader
 		/// </summary>
 		internal static Exception XTermFixException;
 		internal static Exception ConsoleSetOutFixException;
+		internal static Exception MonoModDetourFixException;
 		// This is a list of important assemblies in BepInEx core folder that should be force-loaded
 		// Some games can ship these assemblies in Managed folder, in which case assembly resolving bypasses our LocalResolve
 		// On the other hand, renaming these assemblies is not viable because 3rd party assemblies
@@ -57,6 +58,9 @@ namespace BepInEx.Preloader
 			// first. Before everything else, because DetourHelper caches its native platform on first use and
 			// will not retry if that first attempt throws.
 			AppleSiliconDetourFix.Apply();
+
+			// Cache MonoMod's fallback detour platform before Harmony first initializes MonoMod.
+			Utility.TryDo(() => MonoModDetourFix.Apply(), out MonoModDetourFixException);
 
 			string bepinPath = Utility.ParentDirectory(Path.GetFullPath(EnvVars.DOORSTOP_INVOKE_DLL_PATH), 2);
 
