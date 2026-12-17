@@ -82,6 +82,9 @@ namespace BepInEx.Preloader
 				if (AppleSiliconDetourFix.Exception != null)
 					Logger.LogWarning($"Failed to install the Apple Silicon detour platform, so no Harmony patch will apply. Error message: {AppleSiliconDetourFix.Exception.Message}");
 
+				if (PreloaderRunner.MonoModDetourFixException != null)
+					Logger.LogWarning($"Failed to apply MonoMod detour platform fix. Error message: {PreloaderRunner.MonoModDetourFixException.Message}");
+
 				if (runtimePatchException != null)
 					Logger.LogWarning($"Failed to apply runtime patches for Mono. See more info in the output log. Error message: {runtimePatchException.Message}");
 
