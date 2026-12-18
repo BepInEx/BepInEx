@@ -11,6 +11,7 @@ using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
+using AssetRipper.Primitives;
 using BepInEx.Configuration;
 using BepInEx.Logging;
 using BepInEx.Unity.Common;
@@ -243,7 +244,7 @@ internal static partial class Il2CppInteropManager
         var unityVersion = UnityInfo.Version;
         Il2CppInteropRuntime.Create(new RuntimeConfiguration
                             {
-                                UnityVersion = new Version(unityVersion.Major, unityVersion.Minor, unityVersion.Build),
+                                UnityVersion = new UnityVersion(unityVersion.Major, unityVersion.Minor, unityVersion.Build),
                                 DetourProvider = new Il2CppInteropDetourProvider()
                             })
                             .AddLogger(interopLogger)
