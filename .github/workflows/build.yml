@@ -32,13 +32,14 @@ jobs:
                         });
                         core.setOutput("sha_short", shortHash);
                         core.setOutput("build_id", context.runNumber + 600); // builds.bepinex.dev build numbers start at 500
-            -   uses: nrwl/last-successful-commit-action@v1
+            -   name: Find last successful build
                 id: last_successful_commit
                 if: ${{ steps.info.outputs.build_type == 'BleedingEdge' }}
-                with:
-                    branch: master
-                    workflow_id: build.yml
-                    github_token: ${{ secrets.GITHUB_TOKEN }}
+                env:
+                    GH_TOKEN: ${{ github.token }}
+                run: |
+                    commit_hash=$(gh run list --workflow build.yml --branch master --event push --status success --limit 1 --json headSha --jq '.[].headSha')
+                    echo "commit_hash=$commit_hash" >> "$GITHUB_OUTPUT"
             -   uses: actions/setup-dotnet@v4
                 with:
                     dotnet-version: "8.0.x"
