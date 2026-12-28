@@ -6,11 +6,16 @@ on:
             - master
             - v5-lts
 
+permissions:
+    contents: read
+
 jobs:
     build:
         runs-on: ubuntu-latest
         steps:
             -   uses: actions/checkout@v2.3.5
+                with:
+                    persist-credentials: false
             -   uses: actions/setup-dotnet@v4
                 with:
                     dotnet-version: "8.0.x"

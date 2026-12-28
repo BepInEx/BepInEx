@@ -2,6 +2,10 @@ name: Build
 
 on: push
 
+permissions:
+    actions: read # Look up the last successful build
+    contents: read
+
 jobs:
     build:
         runs-on: ubuntu-latest
@@ -9,6 +13,7 @@ jobs:
             -   uses: actions/checkout@v3
                 with:
                     fetch-depth: 0 # Need to fetch all for proper history
+                    persist-credentials: false
             -   name: Collect build info
                 id: info
                 uses: actions/github-script@v6
