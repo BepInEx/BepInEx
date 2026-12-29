@@ -2,16 +2,21 @@ name: Build
 
 on: push
 
+permissions:
+    actions: read # Look up the last successful build
+    contents: read
+
 jobs:
     build:
         runs-on: ubuntu-latest
         steps:
-            -   uses: actions/checkout@v3
+            -   uses: actions/checkout@v3.7.0
                 with:
                     fetch-depth: 0 # Need to fetch all for proper history
+                    persist-credentials: false
             -   name: Collect build info
                 id: info
-                uses: actions/github-script@v6
+                uses: actions/github-script@v6.4.1
                 with:
                     script: |
                         let buildType = "Development";
@@ -27,14 +32,15 @@ jobs:
                         });
                         core.setOutput("sha_short", shortHash);
                         core.setOutput("build_id", context.runNumber + 600); // builds.bepinex.dev build numbers start at 500
-            -   uses: nrwl/last-successful-commit-action@v1
+            -   name: Find last successful build
                 id: last_successful_commit
                 if: ${{ steps.info.outputs.build_type == 'BleedingEdge' }}
-                with:
-                    branch: master
-                    workflow_id: build.yml
-                    github_token: ${{ secrets.GITHUB_TOKEN }}
-            -   uses: actions/setup-dotnet@v4
+                env:
+                    GH_TOKEN: ${{ github.token }}
+                run: |
+                    commit_hash=$(gh run list --workflow build.yml --branch master --event push --status success --limit 1 --json headSha --jq '.[].headSha')
+                    echo "commit_hash=$commit_hash" >> "$GITHUB_OUTPUT"
+            -   uses: actions/setup-dotnet@v4.3.1
                 with:
                     dotnet-version: "8.0.x"
             -   name: Build
@@ -72,7 +78,7 @@ jobs:
                           ]
                         }
             -   name: Upload Artifacts
-                uses: actions/upload-artifact@v4
+                uses: actions/upload-artifact@v4.6.2
                 with:
                     path: "./bin/dist/*.zip"
                     name: "BepInEx_CI_${{ steps.info.outputs.build_type }}_${{ steps.info.outputs.sha_short }}_${{ steps.info.outputs.build_id || 0 }}"

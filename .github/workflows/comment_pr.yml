@@ -9,8 +9,11 @@ jobs:
     pr_comment:
         if: github.event.workflow_run.event == 'pull_request' && github.event.workflow_run.conclusion == 'success'
         runs-on: ubuntu-latest
+        permissions:
+            actions: read # List the artifacts of the build
+            pull-requests: write # Post the comment
         steps:
-            -   uses: actions/github-script@v5
+            -   uses: actions/github-script@v5.2.0
                 with:
                     # This snippet is public-domain, taken from
                     # https://github.com/oprypin/nightly.link/blob/master/.github/workflows/pr-comment.yml

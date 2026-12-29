@@ -75,6 +75,15 @@ project's developers might not want to merge into the project.
 Please adhere to the coding conventions used throughout a project (indentation,
 accurate comments, etc.) and any other requirements (such as test coverage).
 
+The commits of the actions used by the workflows are recorded in
+`.github/workflows/actions.lock`. If you change a `uses:` line in a workflow,
+update that file with GitHub's CLI extension and commit it with your change:
+
+```bash
+gh extension install github/gh-actions-lock
+gh actions-lock
+```
+
 Follow this process if you'd like your work considered for inclusion in the
 project:
 
