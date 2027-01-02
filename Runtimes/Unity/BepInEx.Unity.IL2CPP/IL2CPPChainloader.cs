@@ -69,8 +69,10 @@ public class IL2CPPChainloader : BaseChainloader<BasePlugin>
         PreloaderLogger.Log.Log(LogLevel.Debug, $"Runtime invoke pointer: 0x{runtimeInvokePtr.ToInt64():X}");
         RuntimeInvokeDetourDelegate invokeMethodDetour = OnInvokeMethod;
 
+        // Threads that the game starts meanwhile would otherwise keep the detour on their stack until it exits,
+        // and crash it then (see CurrentThreadFilter). Scene changes happen on this thread, the main one.
         RuntimeInvokeDetour =
-            INativeDetour.CreateAndApply(runtimeInvokePtr, invokeMethodDetour, out originalInvoke);
+            INativeDetour.CreateAndApplyOnCurrentThread(runtimeInvokePtr, invokeMethodDetour, out originalInvoke);
         PreloaderLogger.Log.Log(LogLevel.Debug, "Runtime invoke patched");
     }
 

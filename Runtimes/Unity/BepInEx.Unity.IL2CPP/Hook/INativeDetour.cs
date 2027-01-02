@@ -96,6 +96,37 @@ public interface INativeDetour : IDetour
         return detour;
     }
 
+    /// <summary>
+    ///     Same as <see cref="CreateAndApply{T}" />, but where <see cref="CurrentThreadFilter" /> is supported, only the
+    ///     calls made by the current thread reach <paramref name="to" />. Elsewhere, or if the filter cannot be created,
+    ///     the calls of all threads do.
+    /// </summary>
+    internal static INativeDetour CreateAndApplyOnCurrentThread<T>(nint from, T to, out T original)
+        where T : Delegate
+    {
+        CurrentThreadFilter filter = null;
+        if (CurrentThreadFilter.IsSupported)
+            try
+            {
+                filter = CurrentThreadFilter.Create(Marshal.GetFunctionPointerForDelegate(to));
+            }
+            catch (Exception ex)
+            {
+                ThunkLog.LogWarning($"Detouring the calls of all threads, could not select the current one: {ex}");
+            }
+
+        if (filter == null)
+            return CreateAndApply(from, to, out original);
+
+        var detour = Create(from, Marshal.GetDelegateForFunctionPointer<T>(filter.EntryPoint));
+        (detour as CacheDetourWrapper)?.KeepAlive(to);
+        original = detour.GenerateTrampoline<T>();
+        filter.SetOriginal(detour.TrampolinePtr);
+        detour.Apply();
+
+        return detour;
+    }
+
     // Workaround for CoreCLR collecting all delegates
     private class CacheDetourWrapper : INativeDetour
     {
@@ -108,6 +139,8 @@ public interface INativeDetour : IDetour
             _wrapped = wrapped;
             _cache.Add(target);
         }
+
+        public void KeepAlive(Delegate target) => _cache.Add(target);
 
         public void Dispose()
         {
